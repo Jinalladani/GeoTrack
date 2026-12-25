@@ -24,13 +24,6 @@ def setup_logging(app):
       - Backend/logs/geotrack_app.log (INFO and above)
       - Backend/logs/geotrack_error.log (ERROR and above)
     """
-    backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    log_dir = os.path.join(backend_dir, 'logs')
-    os.makedirs(log_dir, exist_ok=True)
-
-    app_log_path = os.path.join(log_dir, 'geotrack_app.log')
-    error_log_path = os.path.join(log_dir, 'geotrack_error.log')
-
     log_format = logging.Formatter(
         '[%(asctime)s] [%(levelname)s] [%(request_id)s] [%(client_ip)s] %(name)s: %(message)s',
         datefmt='%Y-%m-%d %H:%M:%S'
@@ -38,29 +31,7 @@ def setup_logging(app):
 
     req_filter = RequestIDFilter()
 
-    # 1. Rotating File Handler for general application logs (10MB per file, 5 backups)
-    app_file_handler = RotatingFileHandler(
-        app_log_path,
-        maxBytes=10 * 1024 * 1024,
-        backupCount=5,
-        encoding='utf-8'
-    )
-    app_file_handler.setLevel(logging.INFO)
-    app_file_handler.setFormatter(log_format)
-    app_file_handler.addFilter(req_filter)
-
-    # 2. Rotating File Handler strictly for Errors & Exceptions
-    error_file_handler = RotatingFileHandler(
-        error_log_path,
-        maxBytes=10 * 1024 * 1024,
-        backupCount=5,
-        encoding='utf-8'
-    )
-    error_file_handler.setLevel(logging.ERROR)
-    error_file_handler.setFormatter(log_format)
-    error_file_handler.addFilter(req_filter)
-
-    # 3. Stream Handler for terminal/console output
+    # 3. Stream Handler for terminal/console output (always enabled, including serverless)
     console_handler = logging.StreamHandler()
     console_handler.setLevel(logging.INFO)
     console_handler.setFormatter(log_format)
@@ -68,9 +39,44 @@ def setup_logging(app):
 
     # Configure root and Flask app logger
     app.logger.setLevel(logging.INFO)
-    app.logger.addHandler(app_file_handler)
-    app.logger.addHandler(error_file_handler)
     app.logger.addHandler(console_handler)
+
+    # Skip local rotating file logs on read-only serverless filesystems (e.g. Vercel)
+    is_serverless = bool(os.getenv('VERCEL') or os.getenv('AWS_LAMBDA_FUNCTION_NAME'))
+    if not is_serverless:
+        backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        log_dir = os.path.join(backend_dir, 'logs')
+        try:
+            os.makedirs(log_dir, exist_ok=True)
+            app_log_path = os.path.join(log_dir, 'geotrack_app.log')
+            error_log_path = os.path.join(log_dir, 'geotrack_error.log')
+
+            # 1. Rotating File Handler for general application logs (10MB per file, 5 backups)
+            app_file_handler = RotatingFileHandler(
+                app_log_path,
+                maxBytes=10 * 1024 * 1024,
+                backupCount=5,
+                encoding='utf-8'
+            )
+            app_file_handler.setLevel(logging.INFO)
+            app_file_handler.setFormatter(log_format)
+            app_file_handler.addFilter(req_filter)
+
+            # 2. Rotating File Handler strictly for Errors & Exceptions
+            error_file_handler = RotatingFileHandler(
+                error_log_path,
+                maxBytes=10 * 1024 * 1024,
+                backupCount=5,
+                encoding='utf-8'
+            )
+            error_file_handler.setLevel(logging.ERROR)
+            error_file_handler.setFormatter(log_format)
+            error_file_handler.addFilter(req_filter)
+
+            app.logger.addHandler(app_file_handler)
+            app.logger.addHandler(error_file_handler)
+        except OSError as e:
+            app.logger.warning(f"File logging disabled (filesystem not writable): {e}")
 
     # Optional Sentry initialization if SENTRY_DSN is set in .env
     sentry_dsn = os.getenv('SENTRY_DSN')

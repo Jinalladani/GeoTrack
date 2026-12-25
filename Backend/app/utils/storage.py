@@ -5,11 +5,13 @@ import base64
 import mimetypes
 from typing import Optional, Tuple
 
-# Base directory for storing uploads (inside Backend directory)
+# Base directory for storing uploads (use /tmp/uploads on Vercel read-only filesystem)
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 APP_DIR = os.path.dirname(CURRENT_DIR)
 BACKEND_ROOT = os.path.dirname(APP_DIR)
-UPLOAD_BASE_DIR = os.path.join(BACKEND_ROOT, 'uploads')
+UPLOAD_BASE_DIR = os.getenv('UPLOAD_DIR') or (
+    '/tmp/uploads' if os.getenv('VERCEL') else os.path.join(BACKEND_ROOT, 'uploads')
+)
 
 ALLOWED_EXTENSIONS = {
     'photos': {'.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp'},
