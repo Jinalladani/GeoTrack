@@ -192,6 +192,15 @@ def create_app(config_class=Config):
     # Register Blueprints
     register_routes(app)
 
+    @app.route('/', methods=['GET'])
+    def welcome():
+        return jsonify({
+            "success": True,
+            "status": "running",
+            "message": "Welcome to GeoTrack Backend API",
+            "health": "/api/health"
+        }), 200
+
     @app.route('/api/uploads/<path:filename>', methods=['GET'])
     @app.route('/uploads/<path:filename>', methods=['GET'])
     def serve_uploaded_file(filename):
