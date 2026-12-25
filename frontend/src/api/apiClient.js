@@ -1,7 +1,8 @@
 const getBaseUrl = () => {
   const envUrl = import.meta.env.VITE_API_BASE_URL;
   if (envUrl && envUrl.trim()) {
-    return envUrl.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+    const normalized = envUrl.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+    return normalized.endsWith('/api') ? normalized : `${normalized}/api`;
   }
 
   if (typeof window !== 'undefined') {
