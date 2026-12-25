@@ -1,0 +1,36 @@
+# Environment
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+instance/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# GeoTrack Uploads, Logs & Local DBs
+uploads/
+logs/
+*.log
+*.log.*
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE & OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
