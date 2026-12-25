@@ -57,10 +57,14 @@ def create_app(config_class=Config):
             app.logger.warning(f"Database sync/migration notice: {e}")
 
     # Configure CORS with origin whitelisting and local LAN network support in development
-    allowed_origins = app.config.get(
-        'CORS_ALLOWED_ORIGINS',
-        ['http://localhost:5173', 'http://localhost:3000', 'http://127.0.0.1:5173', 'http://127.0.0.1:3000']
-    )
+    allowed_origins = [
+        origin.strip().rstrip('/')
+        for origin in app.config.get(
+            'CORS_ALLOWED_ORIGINS',
+            ['http://localhost:5173', 'http://localhost:3000', 'http://127.0.0.1:5173', 'http://127.0.0.1:3000']
+        )
+        if origin and origin.strip()
+    ]
 
     import re
     _lan_regex = re.compile(
